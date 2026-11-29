@@ -1223,6 +1223,8 @@ static int ccmni_get_capability_from_dts_node(unsigned int hw_type)
 		if (node) {
 			ret = of_property_read_u32(node, "mediatek,dpmaif-cap", &capability);
 			if (ret < 0)
+				ret = of_property_read_u32(node, "mediatek,dpmaif_capability", &capability);
+			if (ret < 0)
 				ret = of_property_read_u32(node, "mediatek,dpmaif_cap", &capability);
 			if (ret < 0) {
 				pr_info("cannot find dpmaif-cap in dts node, fallback 0\n");
