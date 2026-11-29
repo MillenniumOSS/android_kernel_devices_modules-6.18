@@ -2457,20 +2457,19 @@ static int mtk_iommu_pd_callback(struct notifier_block *nb,
 
 	iommu = mtk_pd_iommu_data[nb->priority];
 
-	if (flags == GENPD_NOTIFY_PRE_OFF && iommu)
-		mtk_iommu_pd_save(iommu);
-
-	spin_lock_irqsave(tlb_locks[nb->priority], lock_flags);
-
-	if (flags == GENPD_NOTIFY_ON)
-		pd_sta[nb->priority] = POWER_ON_STA;
-	else if (flags == GENPD_NOTIFY_PRE_OFF)
+	if (flags == GENPD_NOTIFY_PRE_OFF) {
+		spin_lock_irqsave(tlb_locks[nb->priority], lock_flags);
 		pd_sta[nb->priority] = POWER_OFF_STA;
-
-	spin_unlock_irqrestore(tlb_locks[nb->priority], lock_flags);
-
-	if (flags == GENPD_NOTIFY_ON && iommu)
-		mtk_iommu_pd_restore(iommu);
+		spin_unlock_irqrestore(tlb_locks[nb->priority], lock_flags);
+		if (iommu)
+			mtk_iommu_pd_save(iommu);
+	} else if (flags == GENPD_NOTIFY_ON) {
+		if (iommu)
+			mtk_iommu_pd_restore(iommu);
+		spin_lock_irqsave(tlb_locks[nb->priority], lock_flags);
+		pd_sta[nb->priority] = POWER_ON_STA;
+		spin_unlock_irqrestore(tlb_locks[nb->priority], lock_flags);
+	}
 
 #if IS_ENABLED(CONFIG_MTK_IOMMU_MISC_DBG)
 	if (flags == GENPD_NOTIFY_ON || flags == GENPD_NOTIFY_PRE_OFF) {
