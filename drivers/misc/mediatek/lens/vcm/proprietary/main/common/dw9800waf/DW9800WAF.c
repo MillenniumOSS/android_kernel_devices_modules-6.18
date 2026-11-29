@@ -44,6 +44,8 @@ static int i2c_read(u8 a_u2Addr, u8 *a_puBuff)
 	int i4RetValue = 0;
 	char puReadCmd[1] = { (char)(a_u2Addr) };
 
+	g_pstAF_I2Cclient->addr = AF_I2C_SLAVE_ADDR >> 1;
+
 	i4RetValue = i2c_master_send(g_pstAF_I2Cclient, puReadCmd, 1);
 	if (i4RetValue != 1) {
 		LOG_INF(" I2C write failed!!\n");
@@ -124,9 +126,11 @@ static int initdrv(void)
 	int i4RetValue = 0;
 	char puSendCmdArray[7][2] = {
 	{0x02, 0x01}, {0x02, 0x00}, {0xFE, 0xFE},
-	{0x02, 0x02}, {0x06, 0x40}, {0x07, 0x60}, {0xFE, 0xFE},
+	{0x02, 0x02}, {0x06, 0x40}, {0x07, 0x07}, {0xFE, 0xFE},
 	};
 	unsigned char cmd_number;
+
+	g_pstAF_I2Cclient->addr = AF_I2C_SLAVE_ADDR >> 1;
 
 	LOG_INF("InitDrv[1] %p, %p\n", &(puSendCmdArray[1][0]),
 		puSendCmdArray[1]);
@@ -141,7 +145,7 @@ static int initdrv(void)
 			if (i4RetValue < 0)
 				return -1;
 		} else {
-			udelay(100);
+			udelay(1000);
 		}
 	}
 
