@@ -407,11 +407,11 @@ static struct SET_PD_BLOCK_INFO_T imgsensor_pd_info = {
 	.i4SubBlkH = 4,
 	.i4BlockNumX = 1000,
 	.i4BlockNumY = 750,
-	.iMirrorFlip = 0,
-	.i4PosL = {{1, 0}, {3, 0}},
-	.i4PosR = {{0, 0}, {2, 0}},
+	.iMirrorFlip = 3,
+	.i4PosL = {{2, 0}, {0, 0}},
+	.i4PosR = {{3, 0}, {1, 0}},
 };
-static struct SET_PD_BLOCK_INFO_T imgsensor_video_pd_info = {
+static struct SET_PD_BLOCK_INFO_T imgsensor_4k_pd_info = {
 	.i4OffsetX = 0,
 	.i4OffsetY = 0,
 	.i4PitchX = 4,
@@ -419,12 +419,15 @@ static struct SET_PD_BLOCK_INFO_T imgsensor_video_pd_info = {
 	.i4PairNum = 2,
 	.i4SubBlkW = 2,
 	.i4SubBlkH = 4,
-	.i4BlockNumX = 1000,
-	.i4BlockNumY = 562,
-	.iMirrorFlip = 0,
-	.i4PosL = {{1, 0}, {3, 0}},
-	.i4PosR = {{0, 0}, {2, 0}},
-	.i4Crop = { {0, 0}, {0, 0}, {0, 376}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0} },
+	.i4BlockNumX = 960,
+	.i4BlockNumY = 540,
+	.iMirrorFlip = 3,
+	.i4PosL = {{2, 0}, {0, 0}},
+	.i4PosR = {{3, 0}, {1, 0}},
+	.i4Crop = {
+		{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+		{0, 0}, {80, 420}, {0, 0}, {0, 0}, {0, 0}
+	},
 };
 static struct SET_PD_BLOCK_INFO_T imgsensor_fullsizecrop_pd_info = {
 	.i4OffsetX = 0,
@@ -436,9 +439,9 @@ static struct SET_PD_BLOCK_INFO_T imgsensor_fullsizecrop_pd_info = {
 	.i4SubBlkH = 6,
 	.i4BlockNumX = 668,
 	.i4BlockNumY = 500,
-	.iMirrorFlip = 0,
-	.i4PosL = {{1, 0}, {4, 0}},
-	.i4PosR = {{0, 0}, {3, 0}},
+	.iMirrorFlip = 3,
+	.i4PosL = {{4, 0}, {1, 0}},
+	.i4PosR = {{5, 0}, {2, 0}},
 	.i4Crop = {
 		{0,0},{0,0},{0,0},{0,0},{0,0},
 		{0,0},{0,0},{0,0},{0,0},{4000,3000}
@@ -2501,17 +2504,16 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 		pr_debug("SENSOR_FEATURE_GET_PDAF_INFO scenarioId:%llu\n", *feature_data);
 		PDAFinfo = (struct SET_PD_BLOCK_INFO_T *)(uintptr_t)(*(feature_data+1));
 		switch (*feature_data) {
-		case MSDK_SCENARIO_ID_VIDEO_PREVIEW:
-			memcpy((void *)PDAFinfo, (void *)&imgsensor_video_pd_info,
-				sizeof(struct SET_PD_BLOCK_INFO_T));
-			break;
 		case MSDK_SCENARIO_ID_CAMERA_CAPTURE_JPEG:
 		case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
+		case MSDK_SCENARIO_ID_VIDEO_PREVIEW:
 		case MSDK_SCENARIO_ID_CUSTOM1:
 			memcpy((void *)PDAFinfo, (void *)&imgsensor_pd_info,
 				sizeof(struct SET_PD_BLOCK_INFO_T));
 			break;
 		case MSDK_SCENARIO_ID_CUSTOM2:
+			memcpy((void *)PDAFinfo, (void *)&imgsensor_4k_pd_info,
+				sizeof(struct SET_PD_BLOCK_INFO_T));
 			break;
 		case MSDK_SCENARIO_ID_CUSTOM5:
 			memcpy((void *)PDAFinfo, (void *)&imgsensor_fullsizecrop_pd_info,
