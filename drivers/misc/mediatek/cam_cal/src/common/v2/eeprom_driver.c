@@ -260,9 +260,9 @@ static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 		must_log("sensor id = 0x%x\n",
 		       pdata->sensor_info.sensor_id);
 		break;
-	case CAM_CALIOC_G_GKI_QUERY:
-		/* debug_log("QUERY\n"); */
-		break;
+	// case CAM_CALIOC_G_GKI_QUERY:
+	// 	/* debug_log("QUERY\n"); */
+	// 	break;
 	// case CAM_CALIOC_G_GKI_READ:
 	// 	ret = get_cal_data(pdata, (unsigned int *)pBuff);
 	// 	if (ret == CAM_CAL_ERR_NO_ERR) {
