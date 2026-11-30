@@ -238,8 +238,7 @@ static int dramc_probe(struct platform_device *pdev)
 	int ret;
 
 	pr_info("%s: module probe.\n", __func__);
-	dramc_pdev = pdev;
-	dramc_dev_ptr = devm_kmalloc(&pdev->dev,
+	dramc_dev_ptr = devm_kzalloc(&pdev->dev,
 		sizeof(struct dramc_dev_t), GFP_KERNEL);
 
 	if (!dramc_dev_ptr)
@@ -442,10 +441,10 @@ static int dramc_probe(struct platform_device *pdev)
 	ret = of_property_read_u32(
 		dramc_node, "fmeter-version", &fmeter_version);
 	if (ret) {
-		pr_info("%s: get fmeter_version fail\n", __func__);
-		return -EINVAL;
+		pr_info("%s: no fmeter-version property, disabling fmeter\n", __func__);
+		fmeter_version = 0xFFFFFFFF;
 	}
-	pr_info("%s: fmeter_version(%d)\n", __func__, fmeter_version);
+	pr_info("%s: fmeter_version(%u)\n", __func__, fmeter_version);
 
 	ret = of_property_read_u32(
 		dramc_node, "fmeter-sub-version", &fmeter_sub_version);
@@ -530,6 +529,7 @@ static int dramc_probe(struct platform_device *pdev)
 	}
 
 	platform_set_drvdata(pdev, dramc_dev_ptr);
+	dramc_pdev = pdev;
 	pr_info("%s: DRAM data type = %d\n", __func__,
 		mtk_dramc_get_ddr_type());
 
@@ -553,6 +553,8 @@ int mtk_dramc_get_steps_freq(unsigned int step)
 
 	dramc_dev_ptr =
 		(struct dramc_dev_t *)platform_get_drvdata(dramc_pdev);
+	if (!dramc_dev_ptr)
+		return -1;
 
 	if (step < dramc_dev_ptr->freq_cnt)
 		return dramc_dev_ptr->freq_step[step];
@@ -1022,6 +1024,8 @@ unsigned int mtk_dramc_get_data_rate(void)
 
 	dramc_dev_ptr =
 		(struct dramc_dev_t *)platform_get_drvdata(dramc_pdev);
+	if (!dramc_dev_ptr)
+		return -1;
 
 	fmeter_dev_ptr = (struct fmeter_dev_t *)dramc_dev_ptr->fmeter_dev_ptr;
 	if (!fmeter_dev_ptr)
@@ -1067,6 +1071,8 @@ unsigned int mtk_dramc_get_mr4(unsigned int ch)
 
 	dramc_dev_ptr =
 		(struct dramc_dev_t *)platform_get_drvdata(dramc_pdev);
+	if (!dramc_dev_ptr)
+		return -1;
 
 	mr4_dev_ptr = (struct mr4_dev_t *)dramc_dev_ptr->mr4_dev_ptr;
 	if (!mr4_dev_ptr)
@@ -1095,6 +1101,8 @@ unsigned int mtk_dramc_get_ddr_type(void)
 		return 0;
 	dramc_dev_ptr =
 		(struct dramc_dev_t *)platform_get_drvdata(dramc_pdev);
+	if (!dramc_dev_ptr)
+		return 0;
 
 	return dramc_dev_ptr->dram_type;
 }
