@@ -21,6 +21,8 @@ struct mtk_extcon_info {
 	struct notifier_block tcpc_nb;
 #endif
 	bool bypss_typec_sink;
+	bool sink_attached;
+	struct delayed_work wq_replug;
 	/* id/vbus gpio */
 	struct gpio_desc *id_gpiod;
 	struct gpio_desc *vbus_gpiod;

@@ -66,8 +66,6 @@ static void mtk_usb_extcon_update_role(struct work_struct *work)
 	cur_dr = extcon->c_role;
 	new_dr = role->d_role;
 
-	extcon->c_role = new_dr;
-
 	dev_info(extcon->dev, "cur_dr(%d) new_dr(%d)\n", cur_dr, new_dr);
 
 	/* none -> device */
@@ -102,6 +100,8 @@ static void mtk_usb_extcon_update_role(struct work_struct *work)
 	if (extcon->role_sw)
 		usb_role_switch_set_role(extcon->role_sw, new_dr);
 
+	extcon->c_role = new_dr;
+
 	kfree(role);
 }
 
@@ -125,6 +125,17 @@ static int mtk_usb_extcon_set_role(struct mtk_extcon_info *extcon,
 	return 0;
 }
 
+static void mtk_usb_extcon_replug_work(struct work_struct *work)
+{
+	struct mtk_extcon_info *extcon = container_of(to_delayed_work(work),
+		struct mtk_extcon_info, wq_replug);
+
+	if (extcon->sink_attached && extcon->c_role == USB_ROLE_NONE) {
+		dev_info(extcon->dev, "replug fallback: restoring USB_ROLE_DEVICE\n");
+		mtk_usb_extcon_set_role(extcon, USB_ROLE_DEVICE);
+	}
+}
+
 static bool usb_is_online(struct mtk_extcon_info *extcon)
 {
 	union power_supply_propval pval;
@@ -136,6 +147,15 @@ static bool usb_is_online(struct mtk_extcon_info *extcon)
 	if (ret < 0) {
 		dev_info(extcon->dev, "failed to get online prop\n");
 		return false;
+	}
+
+	ret = power_supply_get_property(extcon->usb_psy,
+				POWER_SUPPLY_PROP_USB_TYPE, &tval);
+	if (ret == 0) {
+		dev_info(extcon->dev, "online=%d, usb_type=%d\n", pval.intval, tval.intval);
+		if (pval.intval && (tval.intval == POWER_SUPPLY_USB_TYPE_SDP ||
+				tval.intval == POWER_SUPPLY_USB_TYPE_CDP))
+			return true;
 	}
 
 	ret = power_supply_get_property(extcon->usb_psy,
@@ -186,7 +206,7 @@ static int mtk_usb_extcon_psy_notifier(struct notifier_block *nb,
 	if (event != PSY_EVENT_PROP_CHANGED || psy != extcon->usb_psy)
 		return NOTIFY_DONE;
 
-	queue_delayed_work(system_power_efficient_wq, &extcon->wq_psy, 0);
+	queue_delayed_work(extcon->extcon_wq, &extcon->wq_psy, 0);
 
 	return NOTIFY_DONE;
 }
@@ -457,14 +477,25 @@ static int mtk_extcon_tcpc_notifier(struct notifier_block *nb,
 			noti->typec_state.new_state == TYPEC_ATTACHED_SRC) {
 			dev_info(dev, "Type-C SRC plug in\n");
 			mtk_usb_extcon_set_role(extcon, USB_ROLE_HOST);
-		} else if (!(extcon->bypss_typec_sink) &&
-			noti->typec_state.old_state == TYPEC_UNATTACHED &&
+		} else if (noti->typec_state.old_state == TYPEC_UNATTACHED &&
 			(noti->typec_state.new_state == TYPEC_ATTACHED_SNK ||
 			noti->typec_state.new_state == TYPEC_ATTACHED_NORP_SRC ||
 			noti->typec_state.new_state == TYPEC_ATTACHED_CUSTOM_SRC ||
 			noti->typec_state.new_state == TYPEC_ATTACHED_DBGACC_SNK)) {
-			dev_info(dev, "Type-C SINK plug in\n");
-			mtk_usb_extcon_set_role(extcon, USB_ROLE_DEVICE);
+			dev_info(dev, "Type-C SINK plug in (bypss=%d)\n",
+				 extcon->bypss_typec_sink);
+			extcon->sink_attached = true;
+			if (!extcon->bypss_typec_sink) {
+				mtk_usb_extcon_set_role(extcon, USB_ROLE_DEVICE);
+			} else {
+				/*
+				 * Give BC1.2 charger detection (~500-600ms) plenty of time
+				 * to finish and release the D+/D- switch before fallback.
+				 */
+				mod_delayed_work(extcon->extcon_wq,
+						 &extcon->wq_replug,
+						 msecs_to_jiffies(1500));
+			}
 		} else if ((noti->typec_state.old_state == TYPEC_ATTACHED_SRC ||
 			noti->typec_state.old_state == TYPEC_ATTACHED_SNK ||
 			noti->typec_state.old_state == TYPEC_ATTACHED_NORP_SRC ||
@@ -472,6 +503,8 @@ static int mtk_extcon_tcpc_notifier(struct notifier_block *nb,
 			noti->typec_state.old_state == TYPEC_ATTACHED_DBGACC_SNK) &&
 			noti->typec_state.new_state == TYPEC_UNATTACHED) {
 			dev_info(dev, "Type-C plug out\n");
+			extcon->sink_attached = false;
+			cancel_delayed_work(&extcon->wq_replug);
 			mtk_usb_extcon_set_role(extcon, USB_ROLE_NONE);
 		}
 		break;
@@ -775,9 +808,12 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 	}
 #endif
 
-	extcon->extcon_wq = create_singlethread_workqueue("extcon_usb");
+	extcon->extcon_wq = alloc_workqueue("extcon_usb",
+					    WQ_HIGHPRI | WQ_UNBOUND, 1);
 	if (!extcon->extcon_wq)
 		return -ENOMEM;
+
+	INIT_DELAYED_WORK(&extcon->wq_replug, mtk_usb_extcon_replug_work);
 
 	/* power psy */
 	ret = mtk_usb_extcon_psy_init(extcon);
