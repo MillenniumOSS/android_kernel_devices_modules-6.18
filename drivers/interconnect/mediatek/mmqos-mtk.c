@@ -2464,32 +2464,36 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 		return -ENOMEM;
 
 	larb_ssc_ostdl.size = 0;
-	of_for_each_phandle(
-		&it, ret, pdev->dev.of_node, "mediatek,larbs-supply", NULL, 0) {
-		np = of_node_get(it.node);
-		if (!of_device_is_available(np))
-			continue;
-		larb_pdev = of_find_device_by_node(np);
-		if (!larb_pdev) {
-			larb_pdev = of_platform_device_create(
-				np, NULL, &pdev->dev);
-			if (!larb_pdev || !larb_pdev->dev.driver) {
-				of_node_put(np);
-				return -EPROBE_DEFER;
+	{
+		const char *larbs_prop = of_property_present(pdev->dev.of_node,
+			"mediatek,larbs-supply") ? "mediatek,larbs-supply" : "mediatek,larbs";
+		of_for_each_phandle(
+			&it, ret, pdev->dev.of_node, larbs_prop, NULL, 0) {
+			np = of_node_get(it.node);
+			if (!of_device_is_available(np))
+				continue;
+			larb_pdev = of_find_device_by_node(np);
+			if (!larb_pdev) {
+				larb_pdev = of_platform_device_create(
+					np, NULL, &pdev->dev);
+				if (!larb_pdev || !larb_pdev->dev.driver) {
+					of_node_put(np);
+					return -EPROBE_DEFER;
+				}
 			}
+			if (of_property_read_u32(np, "mediatek,larb-id", &id))
+				id = num_larbs;
+			smi_imu->larb_imu[id].dev = &larb_pdev->dev;
+			if (!of_parse_phandle_with_fixed_args(np, "mediatek,smi-ssc-ostdl", 1, 0, &args)
+				&& larb_ssc_ostdl.size < MMQOS_MAX_LARB_SSC_OSTDL) {
+				larb_ssc_ostdl.larb_ids[larb_ssc_ostdl.size] = id;
+				larb_ssc_ostdl.sub_comm_port[larb_ssc_ostdl.size] = args.args[0];
+				MMQOS_DBG("larb id:%d sub comm:%d", id,
+					larb_ssc_ostdl.sub_comm_port[larb_ssc_ostdl.size]);
+				larb_ssc_ostdl.size++;
+			}
+			num_larbs += 1;
 		}
-		if (of_property_read_u32(np, "mediatek,larb-id", &id))
-			id = num_larbs;
-		smi_imu->larb_imu[id].dev = &larb_pdev->dev;
-		if (!of_parse_phandle_with_fixed_args(np, "mediatek,smi-ssc-ostdl", 1, 0, &args)
-			&& larb_ssc_ostdl.size < MMQOS_MAX_LARB_SSC_OSTDL) {
-			larb_ssc_ostdl.larb_ids[larb_ssc_ostdl.size] = id;
-			larb_ssc_ostdl.sub_comm_port[larb_ssc_ostdl.size] = args.args[0];
-			MMQOS_DBG("larb id:%d sub comm:%d", id,
-				larb_ssc_ostdl.sub_comm_port[larb_ssc_ostdl.size]);
-			larb_ssc_ostdl.size++;
-		}
-		num_larbs += 1;
 	}
 	INIT_LIST_HEAD(&mmqos->comm_list);
 	INIT_LIST_HEAD(&mmqos->prov.nodes);
@@ -2524,6 +2528,7 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 		ret = -ENOMEM;
 		goto err;
 	}
+	data->num_nodes = mmqos_desc->num_nodes;
 	for (i = 0; i < mmqos_desc->num_nodes; i++) {
 		node_desc = &mmqos_desc->nodes[i];
 		node = mtk_icc_node_create(node_desc->id);
@@ -2595,6 +2600,12 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 			np = of_parse_phandle(pdev->dev.of_node,
 					      "mediatek,commons-supply",
 					      MASK_8(node->id));
+			if (!np)
+				np = of_parse_phandle(pdev->dev.of_node,
+						      "mediatek,commons",
+						      MASK_8(node->id));
+			comm_node->base = base_node;
+			node->data = (void *)comm_node;
 			if (!of_device_is_available(np)) {
 				pr_notice("get common(%d) dev fail\n",
 					  MASK_8(node->id));
@@ -2606,17 +2617,17 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 			else
 				pr_notice("comm(%d) pdev is null\n",
 					  MASK_8(node->id));
-			comm_node->comm_reg =
-				devm_regulator_get_optional(comm_node->comm_dev,
-						   "mmdvfs-dvfsrc-vcore");
-			if (freq_mode == BY_REGULATOR)
-				if (IS_ERR_OR_NULL(comm_node->comm_reg))
-					pr_notice("get common(%d) reg fail\n",
-					  MASK_8(node->id));
+			if (comm_node->comm_dev) {
+				comm_node->comm_reg =
+					devm_regulator_get_optional(comm_node->comm_dev,
+							   "mmdvfs-dvfsrc-vcore");
+				if (freq_mode == BY_REGULATOR)
+					if (IS_ERR_OR_NULL(comm_node->comm_reg))
+						pr_notice("get common(%d) reg fail\n",
+						  MASK_8(node->id));
 
-			dev_pm_opp_of_add_table(comm_node->comm_dev);
-			comm_node->base = base_node;
-			node->data = (void *)comm_node;
+				dev_pm_opp_of_add_table(comm_node->comm_dev);
+			}
 			break;
 		case MTK_MMQOS_NODE_COMMON_PORT:
 			comm_port_node = devm_kzalloc(&pdev->dev,
@@ -2699,7 +2710,6 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 		}
 		data->nodes[i] = node;
 	}
-	data->num_nodes = mmqos_desc->num_nodes;
 	mmqos->prov.data = data;
 
 
