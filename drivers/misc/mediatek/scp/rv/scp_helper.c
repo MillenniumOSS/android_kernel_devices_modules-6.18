@@ -2383,7 +2383,10 @@ void scp_recovery_init(void)
 	/*init reset work*/
 	INIT_WORK(&scp_sys_reset_work.work, scp_sys_reset_ws);
 
-	if(!scpreg.secure_dump) {
+	if (!scpreg.secure_dump &&
+	    scp_region_info_copy.ap_loader_start &&
+	    scp_region_info_copy.ap_loader_size &&
+	    scp_region_info_copy.ap_loader_size < 0x10000000) {
 		scp_loader_virt = memremap(
 			scp_region_info_copy.ap_loader_start,
 			scp_region_info_copy.ap_loader_size, MEMREMAP_WC);
