@@ -13,6 +13,12 @@
 #include <linux/sched.h>
 #include <drm/drm_gem.h>
 
+#ifdef X6837_RPS_LEGACY_STUB
+/* Preserve the ABI required by the existing vendor_dlkm ccmni module. */
+int set_rps_map(void *queue, unsigned long rps_value, int flag) { return 0; }
+EXPORT_SYMBOL(set_rps_map);
+#endif
+
 const struct vm_operations_struct drm_gem_dma_vm_ops = {
 	.open = drm_gem_vm_open,
 	.close = drm_gem_vm_close,
@@ -36,27 +42,6 @@ EXPORT_SYMBOL_GPL(mt_irq_dump_status);
 
 int mtk_iommu_register_fault_callback(int port, void *fn, void *cb_data, bool is_vpu) { return 0; }
 EXPORT_SYMBOL_GPL(mtk_iommu_register_fault_callback);
-
-void mmdvfs_debug_status_dump(void *seq) {}
-EXPORT_SYMBOL_GPL(mmdvfs_debug_status_dump);
-
-void mmdvfs_stop_record(void) {}
-EXPORT_SYMBOL_GPL(mmdvfs_stop_record);
-
-void mmqos_hrt_dump(void) {}
-EXPORT_SYMBOL_GPL(mmqos_hrt_dump);
-
-void mmqos_stop_record(void) {}
-EXPORT_SYMBOL_GPL(mmqos_stop_record);
-
-int mtk_dramc_get_ddr_type(void) { return 5; /* LPDDR4X */ }
-EXPORT_SYMBOL_GPL(mtk_dramc_get_ddr_type);
-
-void mtk_emiisu_record_off(void) {}
-EXPORT_SYMBOL_GPL(mtk_emiisu_record_off);
-
-void mtk_set_mmmc_rg(u32 a, u32 b) {}
-EXPORT_SYMBOL_GPL(mtk_set_mmmc_rg);
 
 /* MML-DRM hooks are now provided by real mtk-mml.ko */
 
@@ -168,18 +153,10 @@ EXPORT_SYMBOL(aee_kernel_RT_Monitor_api_factory);
 int moto_chg_tcmd_register(void *client) { return 0; }
 EXPORT_SYMBOL(moto_chg_tcmd_register);
 
-int mtk_mmdvfs_debug_force_vcore_notify(u32 val) { return 0; }
-EXPORT_SYMBOL_GPL(mtk_mmdvfs_debug_force_vcore_notify);
-
-void mtk_mmdvfs_debug_release_step0(void) {}
-EXPORT_SYMBOL_GPL(mtk_mmdvfs_debug_release_step0);
-
 void mml_pq_util_aee(const char *fmt, ...) {}
 EXPORT_SYMBOL_GPL(mml_pq_util_aee);
 
-/* CCMNI / TrustedMem / SecHeap optional RPS/FFA/GZ/pKVM hooks */
-int set_rps_map(void *queue, unsigned long rps_value, int flag) { return 0; }
-EXPORT_SYMBOL(set_rps_map);
+/* TrustedMem / SecHeap optional FFA/GZ/pKVM hooks */
 int tmem_ffa_page_alloc(int type, void *buf_info, void *ops) { return -ENODEV; }
 EXPORT_SYMBOL_GPL(tmem_ffa_page_alloc);
 int tmem_ffa_page_free(int type, void *buf_info, void *ops) { return -ENODEV; }

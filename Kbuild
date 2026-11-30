@@ -1176,3 +1176,299 @@ CFLAGS_drivers/misc/mediatek/mdp/cmdq_mmp.o := $(MDP_CFLAGS)
 CFLAGS_drivers/misc/mediatek/mdp/mdp_fence.o := $(MDP_CFLAGS)
 CFLAGS_drivers/misc/mediatek/mdp/mdp_dpc.o := $(MDP_CFLAGS)
 obj-m += drivers/misc/mediatek/typec/tcpc/tcpci_late_sync.o
+
+# 19. X6837 Ramdisk Extcon, Chargers, Panels & Touchscreens
+obj-m += extcon-mtk-usb.o
+extcon-mtk-usb-y := drivers/misc/mediatek/extcon/extcon-mtk-usb.o
+CFLAGS_drivers/misc/mediatek/extcon/extcon-mtk-usb.o := \
+    -DCONFIG_TCPC_CLASS=1 \
+    -I$(DM)/drivers/misc/mediatek/extcon \
+    -I$(DM)/drivers/misc/mediatek/typec/tcpc/inc
+
+obj-m += tran_common_class.o
+tran_common_class-y := drivers/power/supply/tran_common_class.o
+CFLAGS_drivers/power/supply/tran_common_class.o := -I$(DM)/drivers/power/supply
+
+obj-m += hl7138.o
+hl7138-y := drivers/power/supply/hl7138.o
+CFLAGS_drivers/power/supply/hl7138.o := -I$(DM)/drivers/power/supply
+
+obj-m += sc8950.o
+sc8950-y := drivers/power/supply/sc8950.o
+CFLAGS_drivers/power/supply/sc8950.o := -I$(DM)/drivers/power/supply
+
+PANEL_X6837_CFLAGS := -I$(DM)/drivers/gpu/drm/panel \
+                      -I$(DM)/drivers/gpu/drm/mediatek/mediatek_v2 \
+                      -I$(KS)/drivers/gpu/drm/mediatek
+
+obj-m += tran_drm_panel_i2c.o
+tran_drm_panel_i2c-y := drivers/gpu/drm/panel/tran_drm_panel_i2c.o
+CFLAGS_drivers/gpu/drm/panel/tran_drm_panel_i2c.o := $(PANEL_X6837_CFLAGS)
+
+obj-m += ili7807s_fhdp_dsi_vdo_tm_tm_120hz_x6837.o
+ili7807s_fhdp_dsi_vdo_tm_tm_120hz_x6837-y := drivers/gpu/drm/panel/panel-ili7807s-fhdp-dsi-vdo-tm.o
+CFLAGS_drivers/gpu/drm/panel/panel-ili7807s-fhdp-dsi-vdo-tm.o := $(PANEL_X6837_CFLAGS)
+
+obj-m += il77600a_fhdp_dsi_vdo_tm_tm_120hz_x6837.o
+il77600a_fhdp_dsi_vdo_tm_tm_120hz_x6837-y := drivers/gpu/drm/panel/panel-il77600a-fhdp-dsi-vdo-tm.o
+CFLAGS_drivers/gpu/drm/panel/panel-il77600a-fhdp-dsi-vdo-tm.o := $(PANEL_X6837_CFLAGS)
+
+obj-m += ft8725_fhdp_dsi_vdo_lce_inx_120hz_x6837.o
+ft8725_fhdp_dsi_vdo_lce_inx_120hz_x6837-y := drivers/gpu/drm/panel/panel-ft8725-fhdp-dsi-vdo-lce.o
+CFLAGS_drivers/gpu/drm/panel/panel-ft8725-fhdp-dsi-vdo-lce.o := $(PANEL_X6837_CFLAGS)
+
+obj-m += ft8725_fhdp_dsi_vdo_txd_inx_120hz_x6837.o
+ft8725_fhdp_dsi_vdo_txd_inx_120hz_x6837-y := drivers/gpu/drm/panel/panel-ft8725-fhdp-dsi-vdo-txd.o
+CFLAGS_drivers/gpu/drm/panel/panel-ft8725-fhdp-dsi-vdo-txd.o := $(PANEL_X6837_CFLAGS)
+
+obj-m += drivers/input/touchscreen/tran_touch/
+obj-m += drivers/input/touchscreen/ilitek_common/
+obj-m += drivers/input/touchscreen/focaltech_noflash_common/
+
+# 20. MTK LPM / SPM Deep Sleep (MT6789)
+LPM_DIR := drivers/misc/mediatek/lpm
+LPM_CFLAGS := -DMTK_LPM_MODE_MODULE \
+              -DCONFIG_MTK_LOW_POWER_MODULE=1 \
+              -include $(DM)/$(LPM_DIR)/inc/lpm_plat_common.h \
+              -I$(DM)/$(LPM_DIR) \
+              -I$(DM)/$(LPM_DIR)/inc \
+              -I$(DM)/$(LPM_DIR)/inc/lpm_trace_event \
+              -I$(DM)/$(LPM_DIR)/mtk_lpm_fs \
+              -I$(DM)/$(LPM_DIR)/platform \
+              -I$(DM)/$(LPM_DIR)/lpm_trace_event \
+              -I$(DM)/$(LPM_DIR)/modules/include \
+              -I$(DM)/$(LPM_DIR)/modules/platform/v1 \
+              -I$(DM)/$(LPM_DIR)/modules/platform/v1/suspend
+
+obj-m += mtk-lpm.o
+mtk-lpm-y := \
+    $(LPM_DIR)/lpm_module.o \
+    $(LPM_DIR)/lpm_call.o \
+    $(LPM_DIR)/lpm_registry.o \
+    $(LPM_DIR)/mtk_lpm_fs/mtk_cpuidle_sysfs.o \
+    $(LPM_DIR)/mtk_lpm_fs/mtk_lp_sysfs.o \
+    $(LPM_DIR)/mtk_lpm_fs/mtk_suspend_sysfs.o \
+    $(LPM_DIR)/mtk_lpm_fs/mtk_spm_sysfs.o \
+    $(LPM_DIR)/mtk_lpm_fs/mtk_lpm_sysfs.o \
+    $(LPM_DIR)/mtk_lpm_fs/mtk_lp_sysfs_procfs.o \
+    $(LPM_DIR)/platform/lpm_platform.o \
+    $(LPM_DIR)/platform/lpm_irqremain.o \
+    $(LPM_DIR)/platform/lpm_resource_ctrl.o \
+    $(LPM_DIR)/platform/lpm_rc.o \
+    $(LPM_DIR)/platform/lpm_trace.o \
+    $(LPM_DIR)/lpm_trace_event/lpm_trace_event.o
+CFLAGS_$(LPM_DIR)/lpm_module.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/lpm_call.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/lpm_registry.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/mtk_lpm_fs/mtk_cpuidle_sysfs.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/mtk_lpm_fs/mtk_lp_sysfs.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/mtk_lpm_fs/mtk_suspend_sysfs.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/mtk_lpm_fs/mtk_spm_sysfs.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/mtk_lpm_fs/mtk_lpm_sysfs.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/mtk_lpm_fs/mtk_lp_sysfs_procfs.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/platform/lpm_platform.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/platform/lpm_irqremain.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/platform/lpm_resource_ctrl.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/platform/lpm_rc.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/platform/lpm_trace.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/lpm_trace_event/lpm_trace_event.o := $(LPM_CFLAGS)
+
+obj-m += mtk-lpm-plat-v1.o
+mtk-lpm-plat-v1-y := \
+    $(LPM_DIR)/modules/platform/v1/lpm_plat.o \
+    $(LPM_DIR)/modules/platform/v1/lpm_plat_apmcu.o \
+    $(LPM_DIR)/modules/platform/v1/suspend/lpm_plat_suspend.o
+CFLAGS_$(LPM_DIR)/modules/platform/v1/lpm_plat.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/modules/platform/v1/lpm_plat_apmcu.o := $(LPM_CFLAGS)
+CFLAGS_$(LPM_DIR)/modules/platform/v1/suspend/lpm_plat_suspend.o := $(LPM_CFLAGS)
+
+# 21. Stock MT6789 memory, regulator, MMDVFS and MMQoS stack
+#
+# These are built from the device-module source tree for the 6.12 kernel.
+# They intentionally remain separate modules so the existing boot image can
+# be tested and rolled back without changing the GKI Image.gz.
+STOCK_MM_CFLAGS := -I$(DM)/drivers/interconnect/mediatek \
+                   -I$(DM)/drivers/misc/mediatek/mtk-interconnect \
+                   -I$(DM)/drivers/misc/mediatek/mm_monitor \
+                   -I$(DM)/drivers/misc/mediatek/mmdvfs \
+                   -I$(DM)/drivers/misc/mediatek/qos \
+                   -I$(DM)/drivers/misc/mediatek/include \
+                   -I$(DM)/drivers/misc/mediatek/include/mt-plat \
+                   -I$(DM)/include/soc/mediatek \
+                   -I$(DM)/drivers/soc/mediatek \
+                   -I$(DM)/drivers/memory/mediatek \
+                   -I$(KS)/drivers/interconnect \
+                   -I$(KS)/drivers/interconnect/mediatek \
+                   -DCONFIG_MTK_MMDVFS=1 \
+                   -DCONFIG_MTK_MM_MONITOR=1 \
+                   -DCONFIG_INTERCONNECT_MTK=1 \
+                   -DCONFIG_INTERCONNECT_MTK_MMQOS_COMMON=1
+
+obj-m += extdev_io_class.o
+extdev_io_class-y := drivers/misc/mediatek/subpmic/extdev_io_class.o
+EXTDEV_CFLAGS := -I$(DM)/drivers/misc/mediatek/subpmic
+CFLAGS_drivers/misc/mediatek/subpmic/extdev_io_class.o := $(EXTDEV_CFLAGS)
+
+obj-m += rt5133-regulator.o
+rt5133-regulator-y := drivers/regulator/rt5133-regulator.o
+CFLAGS_drivers/regulator/rt5133-regulator.o := $(EXTDEV_CFLAGS) -I$(KS)/drivers/regulator
+
+obj-m += mtk-dramc.o
+mtk-dramc-y := drivers/memory/mediatek/dramc.o \
+               drivers/memory/mediatek/dramc_bin.o
+CFLAGS_drivers/memory/mediatek/dramc.o := $(STOCK_MM_CFLAGS)
+CFLAGS_drivers/memory/mediatek/dramc_bin.o := $(STOCK_MM_CFLAGS)
+
+obj-m += emi.o
+emi-y := drivers/memory/mediatek/emi-cen.o \
+         drivers/memory/mediatek/emi-isu.o \
+         drivers/memory/mediatek/emi-dbg.o
+CFLAGS_drivers/memory/mediatek/emi-cen.o := $(STOCK_MM_CFLAGS)
+CFLAGS_drivers/memory/mediatek/emi-isu.o := $(STOCK_MM_CFLAGS)
+CFLAGS_drivers/memory/mediatek/emi-dbg.o := $(STOCK_MM_CFLAGS)
+
+obj-m += emi-mpu.o
+emi-mpu-y := drivers/memory/mediatek/mtk-emi-mpu.o
+CFLAGS_drivers/memory/mediatek/mtk-emi-mpu.o := $(STOCK_MM_CFLAGS)
+
+obj-m += mtk-emi.o
+mtk-emi-y := drivers/interconnect/mediatek/mtk-emi.o
+CFLAGS_drivers/interconnect/mediatek/mtk-emi.o := $(STOCK_MM_CFLAGS)
+
+obj-m += mtk-mmdvfs.o
+mtk-mmdvfs-y := drivers/soc/mediatek/mtk-mmdvfs.o
+CFLAGS_drivers/soc/mediatek/mtk-mmdvfs.o := $(STOCK_MM_CFLAGS)
+
+obj-m += mtk-mmdvfs-debug.o
+mtk-mmdvfs-debug-y := drivers/misc/mediatek/mmdvfs/mtk-mmdvfs-debug.o
+CFLAGS_drivers/misc/mediatek/mmdvfs/mtk-mmdvfs-debug.o := $(STOCK_MM_CFLAGS)
+
+obj-m += mtk-mmdvfs-ftrace.o
+mtk-mmdvfs-ftrace-y := drivers/misc/mediatek/mmdvfs/mtk-mmdvfs-ftrace.o
+CFLAGS_drivers/misc/mediatek/mmdvfs/mtk-mmdvfs-ftrace.o := $(STOCK_MM_CFLAGS)
+
+obj-m += mtk-mm-monitor-controller.o
+mtk-mm-monitor-controller-y := drivers/misc/mediatek/mm_monitor/mtk-mm-monitor-controller.o
+CFLAGS_drivers/misc/mediatek/mm_monitor/mtk-mm-monitor-controller.o := $(STOCK_MM_CFLAGS)
+
+obj-m += mm-monitor-platform-mt6789.o
+mm-monitor-platform-mt6789-y := drivers/misc/mediatek/mm_monitor/mm-monitor-platform-mt6789.o
+CFLAGS_drivers/misc/mediatek/mm_monitor/mm-monitor-platform-mt6789.o := $(STOCK_MM_CFLAGS)
+
+obj-m += mmqos-common.o
+mmqos-common-y := drivers/interconnect/mediatek/mmqos-mtk.o \
+                  drivers/interconnect/mediatek/mmqos-hrt.o \
+                  drivers/interconnect/mediatek/mmqos-test.o
+CFLAGS_drivers/interconnect/mediatek/mmqos-mtk.o := $(STOCK_MM_CFLAGS)
+CFLAGS_drivers/interconnect/mediatek/mmqos-hrt.o := $(STOCK_MM_CFLAGS)
+CFLAGS_drivers/interconnect/mediatek/mmqos-test.o := $(STOCK_MM_CFLAGS)
+
+obj-m += mmqos-mt6789.o
+mmqos-mt6789-y := drivers/interconnect/mediatek/mmqos-mt6789.o
+CFLAGS_drivers/interconnect/mediatek/mmqos-mt6789.o := $(STOCK_MM_CFLAGS)
+
+obj-m += mmqos-wrapper.o
+mmqos-wrapper-y := drivers/misc/mediatek/mmqos/mmqos_wrapper.o
+CFLAGS_drivers/misc/mediatek/mmqos/mmqos_wrapper.o := $(STOCK_MM_CFLAGS)
+
+# 22. Stock battery/thermal protection, JPEG, fingerprint and networking
+POWER_THROTTLE_CFLAGS := -I$(DM)/drivers/misc/mediatek/power_throttling \
+                         -I$(DM)/drivers/misc/mediatek/include \
+                         -I$(DM)/drivers/misc/mediatek/include/mt-plat \
+                         -I$(DM)/drivers/misc/mediatek/mdpm \
+                         -I$(DM)/drivers/misc/mediatek/sched/core_ctl \
+                         -I$(DM)/drivers/gpu/mediatek/gpufreq \
+                         -DCONFIG_MTK_POWER_THROTTLING_COMMON=1 \
+                         -DCONFIG_PMIC_LBAT_SERVICE=1 \
+                         -DCONFIG_PMIC_LVSYS_NOTIFY=1 \
+                         -DCONFIG_MTK_BATTERY_OC_POWER_THROTTLING=1 \
+                         -DCONFIG_MTK_BATTERY_PERCENT_THROTTLING=1 \
+                         -DCONFIG_MTK_DYNAMIC_LOADING_POWER_THROTTLING=1 \
+                         -DCONFIG_MTK_LOW_BATTERY_POWER_THROTTLING=1 \
+                         -DCONFIG_MTK_MD_POWER_THROTTLING=1
+
+obj-m += pmic-lbat-service.o
+pmic-lbat-service-y := drivers/misc/mediatek/power_throttling/pmic_lbat_service.o
+CFLAGS_drivers/misc/mediatek/power_throttling/pmic_lbat_service.o := $(POWER_THROTTLE_CFLAGS)
+
+obj-m += pmic-lvsys-notify.o
+pmic-lvsys-notify-y := drivers/misc/mediatek/power_throttling/pmic_lvsys_notify.o
+CFLAGS_drivers/misc/mediatek/power_throttling/pmic_lvsys_notify.o := $(POWER_THROTTLE_CFLAGS)
+
+obj-m += mtk-battery-oc-throttling.o
+mtk-battery-oc-throttling-y := drivers/misc/mediatek/power_throttling/mtk_battery_oc_throttling.o
+CFLAGS_drivers/misc/mediatek/power_throttling/mtk_battery_oc_throttling.o := $(POWER_THROTTLE_CFLAGS) -DCONFIG_MTK_BATTERY_OC_POWER_THROTTLING=1 -DCONFIG_MTK_BATTERY_PERCENT_THROTTLING=1
+
+obj-m += mtk-dynamic-loading-throttling.o
+mtk-dynamic-loading-throttling-y := drivers/misc/mediatek/power_throttling/mtk_dynamic_loading_throttling.o
+CFLAGS_drivers/misc/mediatek/power_throttling/mtk_dynamic_loading_throttling.o := $(POWER_THROTTLE_CFLAGS)
+
+obj-m += mtk-low-battery-throttling.o
+mtk-low-battery-throttling-y := drivers/misc/mediatek/power_throttling/mtk_low_battery_throttling.o
+CFLAGS_drivers/misc/mediatek/power_throttling/mtk_low_battery_throttling.o := $(POWER_THROTTLE_CFLAGS) -DCONFIG_MTK_BATTERY_OC_POWER_THROTTLING=1 -DCONFIG_MTK_BATTERY_PERCENT_THROTTLING=1
+
+obj-m += mtk-cpu-power-throttling.o
+mtk-cpu-power-throttling-y := drivers/misc/mediatek/power_throttling/mtk_cpu_power_throttling.o
+CFLAGS_drivers/misc/mediatek/power_throttling/mtk_cpu_power_throttling.o := $(POWER_THROTTLE_CFLAGS) -DCONFIG_MTK_BATTERY_OC_POWER_THROTTLING=1 -DCONFIG_MTK_BATTERY_PERCENT_THROTTLING=1
+
+obj-m += mtk-md-power-throttling.o
+mtk-md-power-throttling-y := drivers/misc/mediatek/power_throttling/mtk_md_power_throttling.o
+CFLAGS_drivers/misc/mediatek/power_throttling/mtk_md_power_throttling.o := $(POWER_THROTTLE_CFLAGS) -DCONFIG_MTK_BATTERY_OC_POWER_THROTTLING=1 -DCONFIG_MTK_BATTERY_PERCENT_THROTTLING=1
+
+obj-m += mtk-bp-thl.o
+mtk-bp-thl-y := drivers/misc/mediatek/power_throttling/mtk_bp_thl.o
+CFLAGS_drivers/misc/mediatek/power_throttling/mtk_bp_thl.o := $(POWER_THROTTLE_CFLAGS)
+
+PBM_CFLAGS := $(POWER_THROTTLE_CFLAGS) -I$(DM)/drivers/misc/mediatek/pbm
+obj-m += mtk-pbm.o
+mtk-pbm-y := drivers/misc/mediatek/pbm/mtk_pbm.o
+CFLAGS_drivers/misc/mediatek/pbm/mtk_pbm.o := $(PBM_CFLAGS)
+
+FP_CFLAGS := -I$(DM)/drivers/input/fingerprint/tran_fp \
+             -I$(DM)/drivers/gpu/drm/mediatek/mediatek_v2 \
+             -I$(DM)/drivers/misc/mediatek/include
+obj-m += tran-fp.o
+tran-fp-y := drivers/input/fingerprint/tran_fp/tran_fp.o
+CFLAGS_drivers/input/fingerprint/tran_fp/tran_fp.o := $(FP_CFLAGS)
+
+JPEG_CFLAGS := -I$(DM)/drivers/dma-buf/heaps \
+               -I$(DM)/drivers/iommu/arm/arm-smmu-v3 \
+               -I$(DM)/drivers/misc/mediatek/mtk-interconnect \
+               -I$(DM)/drivers/misc/mediatek/mmdvfs \
+               -I$(DM)/include/soc/mediatek \
+               -DCONFIG_MTK_MMDVFS=1 \
+               -DCONFIG_INTERCONNECT_MTK_MMQOS_COMMON=1
+obj-m += jpeg-driver.o
+jpeg-driver-y := drivers/misc/mediatek/jpeg/jpeg_drv.o \
+                 drivers/misc/mediatek/jpeg/jpeg_dma_buf.o
+CFLAGS_drivers/misc/mediatek/jpeg/jpeg_drv.o := $(JPEG_CFLAGS)
+CFLAGS_drivers/misc/mediatek/jpeg/jpeg_dma_buf.o := $(JPEG_CFLAGS)
+
+ifeq ($(X6837_RPS_LEGACY_STUB),y)
+CFLAGS_x6837_mtk_dbg_stubs.o += -DX6837_RPS_LEGACY_STUB
+else
+obj-m += rps_perf.o
+rps_perf-y := drivers/misc/mediatek/rps/rps_perf.o
+CFLAGS_drivers/misc/mediatek/rps/rps_perf.o := -I$(DM)/drivers/misc/mediatek/rps
+endif
+
+MDDP_CFLAGS := -I$(DM)/drivers/misc/mediatek/mddp/include \
+               -I$(DM)/drivers/misc/mediatek/include/mt-plat \
+               -I$(DM)/drivers/misc/mediatek/eccci
+obj-m += mddp.o
+mddp-y := drivers/misc/mediatek/mddp/ctrl/mddp_dev.o \
+          drivers/misc/mediatek/mddp/ctrl/mddp_if.o \
+          drivers/misc/mediatek/mddp/ctrl/mddp_ipc.o \
+          drivers/misc/mediatek/mddp/ctrl/mddp_sm.o \
+          drivers/misc/mediatek/mddp/ctrl/mddpwh_sm.o \
+          drivers/misc/mediatek/mddp/filter/mddp_f_dev.o \
+          drivers/misc/mediatek/mddp/filter/mddp_filter.o \
+          drivers/misc/mediatek/mddp/usage/mddp_usage.o
+CFLAGS_drivers/misc/mediatek/mddp/ctrl/mddp_dev.o := $(MDDP_CFLAGS)
+CFLAGS_drivers/misc/mediatek/mddp/ctrl/mddp_if.o := $(MDDP_CFLAGS)
+CFLAGS_drivers/misc/mediatek/mddp/ctrl/mddp_ipc.o := $(MDDP_CFLAGS)
+CFLAGS_drivers/misc/mediatek/mddp/ctrl/mddp_sm.o := $(MDDP_CFLAGS)
+CFLAGS_drivers/misc/mediatek/mddp/ctrl/mddpwh_sm.o := $(MDDP_CFLAGS)
+CFLAGS_drivers/misc/mediatek/mddp/filter/mddp_f_dev.o := $(MDDP_CFLAGS)
+CFLAGS_drivers/misc/mediatek/mddp/filter/mddp_filter.o := $(MDDP_CFLAGS)
+CFLAGS_drivers/misc/mediatek/mddp/usage/mddp_usage.o := $(MDDP_CFLAGS)
