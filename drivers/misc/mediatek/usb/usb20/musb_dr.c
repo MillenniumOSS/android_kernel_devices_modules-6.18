@@ -77,13 +77,12 @@ EXPORT_SYMBOL(mt_usb_set_vbus);
 
 static void mt_usb_gadget_disconnect(struct musb *musb)
 {
-	/* notify gadget driver */
-	if (musb->g.speed == USB_SPEED_UNKNOWN)
-		return;
-
-	if (musb->gadget_driver && musb->gadget_driver->disconnect) {
-		musb->gadget_driver->disconnect(&musb->g);
-		musb->g.speed = USB_SPEED_UNKNOWN;
+	/* notify gadget driver if gadget_stop() hasn't already done so */
+	if (musb->g.speed != USB_SPEED_UNKNOWN) {
+		if (musb->gadget_driver && musb->gadget_driver->disconnect) {
+			musb->gadget_driver->disconnect(&musb->g);
+			musb->g.speed = USB_SPEED_UNKNOWN;
+		}
 	}
 
 	usb_gadget_set_state(&musb->g, USB_STATE_NOTATTACHED);
@@ -127,6 +126,9 @@ static void mt_usb_set_mailbox(struct otg_switch_mtk *otg_sx,
 		musb->usb_connected = 0;
 		musb->is_host = false;
 		mt_usb_disconnect(); /* sync to UI */
+		/* Ensure musb_stop() completes (musb->power=0) before notifying gadget/adbd */
+		if (musb->st_wq)
+			flush_workqueue(musb->st_wq);
 		mt_usb_gadget_disconnect(musb); /* sync to UI */
 		otg_sx->sw_state &= ~MUSB_VBUS_VALID;
 		break;
@@ -304,6 +306,8 @@ static int mt_usb_role_sx_set(struct usb_role_switch *sw, enum usb_role role)
 		} else {
 			mt_usb_set_mailbox(otg_sx, MUSB_VBUS_OFF);
 			dev_info(dev, "%s: if vbus_event false\n", __func__);
+			if (glue->mtk_musb && glue->mtk_musb->st_wq)
+				flush_workqueue(glue->mtk_musb->st_wq);
 			phy_power_off(glue->phy);
 		}
 	}

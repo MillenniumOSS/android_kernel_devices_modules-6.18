@@ -1494,10 +1494,21 @@ void musb_shutdown(struct platform_device *pdev)
 	unsigned long flags;
 	#endif
 
-	DBG(0, "shut down\n");
+	DBG(0, "shut down (power=%d)\n", musb ? musb->power : -1);
+
+	if (!musb)
+		return;
 
 	DBG(0, "Disable musb irq.\n");
 	disable_irq_nosync(musb->nIrq);
+
+	/*
+	 * When USB is already disconnected/powered off, MUSB clocks and PHY
+	 * are already gated. Touching MUSB/DMA MMIO or re-disabling PHY/clks
+	 * during shutdown can hang the SoC bus.
+	 */
+	if (!musb->power)
+		return;
 
 	pr_debug("%s, start to shut down\n", __func__);
 	pm_runtime_get_sync(musb->controller);
@@ -1512,6 +1523,8 @@ void musb_shutdown(struct platform_device *pdev)
 
 	musb_flush_dma_transcation(musb);
 
+	musb_writeb(musb->mregs, MUSB_DEVCTL, 0);
+
 	musb_platform_disable(musb);
 	pr_notice("%s, musb has already disable\n", __func__);
 	#ifndef CONFIG_MTK_MUSB_PORT0_LOWPOWER_MODE
@@ -1522,7 +1535,6 @@ void musb_shutdown(struct platform_device *pdev)
 		musb_platform_set_vbus(mtk_musb, 0);
 		usb_remove_hcd(musb_to_hcd(musb));
 	}
-	musb_writeb(musb->mregs, MUSB_DEVCTL, 0);
 	musb_platform_exit(musb);
 
 	musb_platform_unprepare_clk(musb);
