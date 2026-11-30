@@ -491,7 +491,7 @@ static int sc8950_eoc_irq_handler(struct sc8950_chip *info)
 
 static int sc8950_fault_irq_handler(struct sc8950_chip *info)
 {
-	struct chgdev_notify *noti = charger_dev_get_notify(info->chg_dev);
+	struct chgdev_notify *noti = &info->chg_dev->noti;
 	u8 fault = 0;
 	int ret;
 
@@ -620,7 +620,7 @@ static void sc8950_chg_enable_bc12(struct sc8950_chip *info, bool en)
 				break;
 			}
 			prop = of_find_property(usb_np, "cdp-block", NULL);
-			dev_info(info->dev, "usb ready = %d\n", !prop);
+			dev_dbg(info->dev, "usb ready = %d\n", !prop);
 			if (!prop) {
 				dev_info(info->dev, "CDP free\n");
 				break;
@@ -1262,6 +1262,7 @@ static int sc8950_reset_ta(struct charger_device *chg_dev)
 	return 0;
 }
 
+#if 0
 static int sc8950_set_dp_function(struct charger_device *chg_dev,
 				  enum dpdm_ctrl_status status)
 {
@@ -1307,6 +1308,7 @@ static int sc8950_set_dm_function(struct charger_device *chg_dev,
 		return 0;
 	}
 }
+#endif
 
 static int sc8950_enable_dcp(struct charger_device *chg_dev, bool en)
 {
@@ -1356,11 +1358,7 @@ static struct charger_ops sc8950_chg_ops = {
 	.is_charging_done = sc8950_is_charging_done,
 	.set_pe20_efficiency_table = sc8950_set_pep20_efficiency_table,
 	.dump_registers = sc8950_dump_registers,
-	.set_tc30_gpio_enable = sc8950_tc30_gpio_enable,
-	.set_dp = sc8950_set_dp_function,
-	.set_dm = sc8950_set_dm_function,
 	.enable_hz = sc8950_en_hz,
-	.enable_dcp = sc8950_enable_dcp,
 };
 
 /* OTG Regulator */

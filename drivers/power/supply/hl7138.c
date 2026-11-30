@@ -911,6 +911,7 @@ static int hl7138_rfc_reset(struct charger_device *chg_dev)
 	return 0;
 }
 
+#if 0
 static int hl7138_set_dp_dm(struct charger_device *chg_dev,
 			    enum dpdm_ctrl_status dp, enum dpdm_ctrl_status dm,
 			    bool en)
@@ -920,6 +921,7 @@ static int hl7138_set_dp_dm(struct charger_device *chg_dev,
 
 	return hl7138_i2c_write8(chip, HL7138_REG_DPDM_CFG0, val);
 }
+#endif
 
 static int hl7138_get_dp_dm(struct charger_device *chg_dev, bool en)
 {
@@ -967,12 +969,6 @@ static const struct charger_ops hl7138_chg_ops = {
 	.init_chip = hl7138_init_chip,
 	.get_adc = hl7138_get_adc,
 	.get_adc_accuracy = hl7138_get_adc_accuracy,
-	.soft_reset = hl7138_rfc_reset,
-	.set_dp_dm = hl7138_set_dp_dm,
-	.get_dp_dm = hl7138_get_dp_dm,
-	.i2c_trans = hl7138_i2c_trans,
-	.init_adc = hl7138_adc_init,
-	.reset_ucp = hl7138_reset_ucp,
 };
 
 /* Sysfs debug interface */
