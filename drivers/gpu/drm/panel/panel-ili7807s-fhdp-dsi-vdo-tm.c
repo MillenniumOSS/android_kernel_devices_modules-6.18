@@ -683,6 +683,10 @@ static const struct drm_display_mode switch_mode_60hz = {
 
 static struct mtk_panel_params ext_params_120hz = {
 	.data_rate = 870,
+	.dyn_fps = {
+		.switch_en = 1,
+		.vact_timing_fps = 120,
+	},
 	.esd_check_enable = 1,
 	.cust_esd_check = 1,
 	.lcm_esd_check_table = {
@@ -730,6 +734,10 @@ static struct mtk_panel_params ext_params_120hz = {
 
 static struct mtk_panel_params ext_params_90hz = {
 	.data_rate = 870,
+	.dyn_fps = {
+		.switch_en = 1,
+		.vact_timing_fps = 120,
+	},
 	.esd_check_enable = 1,
 	.cust_esd_check = 1,
 	.lcm_esd_check_table = {
@@ -777,6 +785,10 @@ static struct mtk_panel_params ext_params_90hz = {
 
 static struct mtk_panel_params ext_params_60hz = {
 	.data_rate = 870,
+	.dyn_fps = {
+		.switch_en = 1,
+		.vact_timing_fps = 120,
+	},
 	.esd_check_enable = 1,
 	.cust_esd_check = 1,
 	.lcm_esd_check_table = {
@@ -922,7 +934,7 @@ static int lcm_get_modes(struct drm_panel *panel,
 		return -ENOMEM;
 	}
 	drm_mode_set_name(mode_90);
-	mode_90->type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
+	mode_90->type = DRM_MODE_TYPE_DRIVER;
 	drm_mode_probed_add(connector, mode_90);
 
 	mode_60 = drm_mode_duplicate(connector->dev, &switch_mode_60hz);
