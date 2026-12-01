@@ -1472,3 +1472,82 @@ CFLAGS_drivers/misc/mediatek/mddp/ctrl/mddpwh_sm.o := $(MDDP_CFLAGS)
 CFLAGS_drivers/misc/mediatek/mddp/filter/mddp_f_dev.o := $(MDDP_CFLAGS)
 CFLAGS_drivers/misc/mediatek/mddp/filter/mddp_filter.o := $(MDDP_CFLAGS)
 CFLAGS_drivers/misc/mediatek/mddp/usage/mddp_usage.o := $(MDDP_CFLAGS)
+
+# Camera imgsensor_isp6s and mainaf (X6837)
+IMGSENSOR_CFLAGS := -I$(DM)/drivers/misc/mediatek/imgsensor/inc \
+                    -I$(DM)/drivers/misc/mediatek/imgsensor/src/common/v1_1 \
+                    -I$(DM)/drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw \
+                    -I$(DM)/drivers/misc/mediatek/imgsensor/src/isp6s/camera_hw \
+                    -I$(DM)/drivers/misc/mediatek/imgsensor/src/isp6s/seninf \
+                    -I$(DM)/drivers/misc/mediatek/imgsensor/src/common/v1_1/n3d_fsync \
+                    -I$(DM)/drivers/i2c/busses \
+                    -I$(KS)/drivers/thermal \
+                    -DNO_I2C_MTK -DNO_CLK_METER -DSENINF_USE_RPM -DDFS_CTRL_BY_OPP \
+                    -DSENINF_N3D_SUPPORT -DCONFIG_MTK_IMGSENSOR=1 \
+                    -DS5KHM6SX_MIPI_RAW -DMOT_BOGOTA_GC32E1_MIPI_RAW \
+                    -DGC08A3_MIPI_RAW -DGC02M1MACRO_MIPI_RAW
+
+obj-m += imgsensor_isp6s.o
+imgsensor_isp6s-y := \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/imgsensor.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/imgsensor_hw.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/imgsensor_i2c.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/imgsensor_legacy.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/imgsensor_proc.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/imgsensor_pwr_seq.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/imgsensor_sensor_list.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/seninf_clk.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/seninf.o \
+	drivers/misc/mediatek/imgsensor/src/isp6s/seninf/seninf_impl.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/n3d_fsync/n3d.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/n3d_fsync/n3d_clk.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/n3d_fsync/n3d_hw.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/n3d_fsync/vsync_recorder.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/n3d_fsync/frame-sync/frame_sync.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/n3d_fsync/frame-sync/frame_sync_algo.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/n3d_fsync/frame-sync/frame_monitor.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/imgsensor_cfg_table.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/regulator/regulator.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/regulator/x6837_ext_ldo.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/gpio/gpio.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/mclk/mclk.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/s5khm6sx_mipi_raw/s5khm6sxmipiraw_Sensor.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/mot_bogota_gc32e1_mipi_raw/mot_bogota_gc32e1mipi_Sensor.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/mot_bogota_gc32e1_mipi_raw/mot_gc32e1_eeprom.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/gc08a3_mipi_raw/gc08a3mipi_Sensor.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/gc02m1macro_mipi_raw/gc02m1macromipi_Sensor.o
+
+ccflags-y += $(IMGSENSOR_CFLAGS)
+
+MAINAF_CFLAGS := -I$(DM)/drivers/misc/mediatek/lens/vcm/proprietary/main/inc -DCONFIG_MTK_LENS=1
+obj-m += mainaf.o
+mainaf-y := \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/main_lens.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/fp5510e2af/FP5510E2AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/bu6424af/BU6424AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/bu6429af/BU6429AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/bu64748af/bu64748_function.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/bu64748af/bu64748af.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/dw9714af/DW9714AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/dw9800waf/DW9800WAF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/dw9814af/DW9814AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/dw9718af/DW9718AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/dw9718saf/DW9718SAF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/dw9718taf/DW9718TAF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/dw9719taf/DW9719TAF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/dw9763af/DW9763AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/dw9839af/DW9839AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/gt9764af/GT9764AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/lc898217af/LC898217AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/lc898217afa/LC898217AFA.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/lc898217afb/LC898217AFB.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/lc898217afc/LC898217AFC.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/lc898229af/LC898229AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/wv511aaf/WV511AAF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/ak7371af/AK7371AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/ak7316af/AK7316AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/bu64253gwzaf/BU64253GWZAF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/gt9768af/GT9768AF.o \
+	drivers/misc/mediatek/lens/vcm/proprietary/main/common/gt9772af/GT9772AF.o
+
+ccflags-y += $(MAINAF_CFLAGS)
