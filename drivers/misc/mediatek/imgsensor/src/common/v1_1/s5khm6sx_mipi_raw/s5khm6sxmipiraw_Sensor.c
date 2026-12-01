@@ -55,7 +55,7 @@
 #define I2C_BUFFER_LEN 4
 #endif
 
-#define FPT_SEAMLESS_SUPPORT 1
+#define FPT_SEAMLESS_SUPPORT 0
 #define LOG_INF(format, args...) pr_debug(PFX "[%s] " format, __func__, ##args)
 
 
@@ -595,6 +595,43 @@ static void set_shutter(kal_uint16 shutter)
 	LOG_INF("shutter =%d, framelength =%d\n", shutter, imgsensor.frame_length);
 }				/*      set_shutter */
 
+static void set_shutter_frame_length(kal_uint16 shutter, kal_uint16 frame_length)
+{
+	unsigned long flags;
+	kal_uint16 realtime_fps = 0;
+
+	spin_lock_irqsave(&imgsensor_drv_lock, flags);
+	imgsensor.shutter = shutter;
+	spin_unlock_irqrestore(&imgsensor_drv_lock, flags);
+
+	spin_lock(&imgsensor_drv_lock);
+	if (frame_length > 1)
+		imgsensor.frame_length = frame_length;
+	if (imgsensor.frame_length < imgsensor.min_frame_length)
+		imgsensor.frame_length = imgsensor.min_frame_length;
+	if (shutter > imgsensor.frame_length - imgsensor_info.margin)
+		imgsensor.frame_length = shutter + imgsensor_info.margin;
+	if (imgsensor.frame_length > imgsensor_info.max_frame_length)
+		imgsensor.frame_length = imgsensor_info.max_frame_length;
+	spin_unlock(&imgsensor_drv_lock);
+
+	shutter = (shutter < imgsensor_info.min_shutter) ? imgsensor_info.min_shutter : shutter;
+	shutter = (shutter > (imgsensor_info.max_frame_length - imgsensor_info.margin))
+		? (imgsensor_info.max_frame_length - imgsensor_info.margin) : shutter;
+
+	if (imgsensor.autoflicker_en) {
+		realtime_fps = imgsensor.pclk / imgsensor.line_length * 10
+				/ imgsensor.frame_length;
+		if (realtime_fps >= 297 && realtime_fps <= 305)
+			set_max_framerate(296, 0);
+		else if (realtime_fps >= 147 && realtime_fps <= 150)
+			set_max_framerate(146, 0);
+	}
+
+	write_cmos_sensor(0x0340, imgsensor.frame_length & 0xFFFF);
+	write_cmos_sensor(0x0202, shutter & 0xFFFF);
+}
+
 
 
 static kal_uint16 gain2reg(const kal_uint16 gain)
@@ -1072,7 +1109,7 @@ static kal_uint32 get_imgsensor_id(UINT32 *sensor_id)
 	return ERROR_NONE;
 }
 
-#ifdef FPT_SEAMLESS_SUPPORT
+#if FPT_SEAMLESS_SUPPORT
 enum {
 	SHUTTER_NE_FRM_1 = 0,
 	GAIN_NE_FRM_1,
@@ -2185,7 +2222,7 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 	struct SET_PD_BLOCK_INFO_T *PDAFinfo; 
 	struct SENSOR_VC_INFO_STRUCT *pvcinfo;
 	struct SENSOR_WINSIZE_INFO_STRUCT *wininfo;
-#ifdef FPT_SEAMLESS_SUPPORT
+#if FPT_SEAMLESS_SUPPORT
 	uint32_t *pAeCtrls;
 	uint32_t *pScenarios;
 #endif
@@ -2805,7 +2842,7 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 			break;
 		}
 		break;
-#ifdef FPT_SEAMLESS_SUPPORT
+#if FPT_SEAMLESS_SUPPORT
 	case SENSOR_FEATURE_SEAMLESS_SWITCH:
 	{
 	kal_uint32 fpsHynix, TimeHynix;
@@ -2867,6 +2904,13 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 	case SENSOR_FEATURE_SET_SEAMLESS_EXTEND_FRAME_LENGTH:
 	extend_frame_length((MUINT32) *feature_data);
 	break;
+#else
+	case SENSOR_FEATURE_GET_SEAMLESS_SCENARIOS:
+		if ((feature_data + 1) != NULL) {
+			uint32_t *pScenarios = (uint32_t *)((uintptr_t)(*(feature_data + 1)));
+			*pScenarios = 0xff;
+		}
+		break;
 #endif
 	case SENSOR_FEATURE_GET_GAIN_RANGE_BY_SCENARIO:
 		*(feature_data + 1) = BASEGAIN;
@@ -2886,16 +2930,7 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 		*(feature_data + 2) = 2;   /* exp_step */
 		break;
 	case SENSOR_FEATURE_SET_SHUTTER_FRAME_TIME:
-	{
-		kal_uint16 fl = (kal_uint16)(*(feature_data + 1));
-		if (fl > imgsensor.min_frame_length) {
-			spin_lock(&imgsensor_drv_lock);
-			imgsensor.frame_length = fl;
-			spin_unlock(&imgsensor_drv_lock);
-			write_cmos_sensor(0x0340, imgsensor.frame_length & 0xFFFF);
-		}
-		set_shutter((UINT16)*feature_data);
-	}
+		set_shutter_frame_length((UINT16)*feature_data, (UINT16)(*(feature_data + 1)));
 		break;
 	default:
 		break;
