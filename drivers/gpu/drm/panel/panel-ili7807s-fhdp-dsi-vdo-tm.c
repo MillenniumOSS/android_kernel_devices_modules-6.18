@@ -16,6 +16,7 @@
 #include <linux/of_graph.h>
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
+#include <linux/workqueue.h>
 
 #include "mtk_panel_ext.h"
 #include "tran_drm_panel_i2c.h"
@@ -31,6 +32,7 @@ struct lcm {
 	struct gpio_desc *reset_gpio;
 	struct gpio_desc *bias_pos;
 	struct gpio_desc *bias_neg;
+	struct work_struct tp_resume_work;
 	bool prepared;
 	bool enabled;
 	int error;
@@ -510,6 +512,11 @@ static void push_table(struct lcm *ctx, struct LCM_setting_table *table,
 	}
 }
 
+static void lcm_tp_resume_work(struct work_struct *work)
+{
+	tran_call_tp_cmd_handle(TRAN_TP_CMD_RESUME_RESET, NULL);
+}
+
 static void lcm_panel_init(struct lcm *ctx)
 {
 	pr_info("%s Start\n", __func__);
@@ -530,7 +537,7 @@ static void lcm_panel_init(struct lcm *ctx)
 	mdelay(10);
 	devm_gpiod_put(ctx->dev, ctx->reset_gpio);
 
-	tran_call_tp_cmd_handle(TRAN_TP_CMD_RESUME_RESET, NULL);
+	schedule_work(&ctx->tp_resume_work);
 	push_table(ctx, lcm_initialization_setting,
 		   ARRAY_SIZE(lcm_initialization_setting));
 	pr_info("%s End\n", __func__);
@@ -554,6 +561,8 @@ static int lcm_unprepare(struct drm_panel *panel)
 	pr_info("%s Start\n", __func__);
 	if (!ctx->prepared)
 		return 0;
+
+	flush_work(&ctx->tp_resume_work);
 
 	push_table(ctx, lcm_deep_sleep_mode_in_setting,
 		   ARRAY_SIZE(lcm_deep_sleep_mode_in_setting));
@@ -993,6 +1002,7 @@ static int lcm_probe(struct mipi_dsi_device *dsi)
 
 	mipi_dsi_set_drvdata(dsi, ctx);
 	ctx->dev = dev;
+	INIT_WORK(&ctx->tp_resume_work, lcm_tp_resume_work);
 	dsi->lanes = 4;
 	dsi->format = MIPI_DSI_FMT_RGB888;
 	dsi->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_SYNC_PULSE |
@@ -1050,6 +1060,7 @@ static void lcm_remove(struct mipi_dsi_device *dsi)
 {
 	struct lcm *ctx = mipi_dsi_get_drvdata(dsi);
 
+	flush_work(&ctx->tp_resume_work);
 	mipi_dsi_detach(dsi);
 	drm_panel_remove(&ctx->panel);
 }
